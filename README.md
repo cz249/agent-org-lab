@@ -1,67 +1,74 @@
 # AgentOrgLab
 
-**LLM 多智能体组织决策机制模拟实验** — 用计算实验回答一个管理学老问题：一个团队里的"民主"与"集中"应该如何配比？
+**用 LLM 多智能体模拟一家 Valve 式的超级扁平公司** — 不是讨论"该不该扁平"，而是把扁平组织原样造出来，看它在哪里坏掉，再找出让扁平化真正可运行的最小管理规则。
 
-> English summary: AgentOrgLab is a computational experiment framework that simulates a small project team of LLM agents under different decision-making protocols (flat self-organization, designated decision-maker, experiment-based arbitration, and a democratic-centralist hybrid), with injected incentives (reputation, hidden goals, layoff pressure) to induce realistic organizational politics. We quantitatively compare decision quality, convergence speed, rework rate, and robustness under shocks.
+> English summary: AgentOrgLab builds a faithful LLM-agent simulation of a Valve-style radically flat organization (project-attraction labor market, no managers, peer-review compensation, everyone hires). We observe which practical problems emerge — decision deadlock, hidden hierarchy, project abandonment, hiring drift, newcomer neglect — and then test minimal management "patches" to find the smallest set of rules that makes flat management actually work.
 
-## 研究问题
+## 研究动机
 
-管理学中关于"扁平自组织"（以 Valve 公司为代表）与"民主集中制"的争论长期停留在定性层面。本课题把争论变成可重复实验：
+Valve 的员工手册描绘了一个无老板、自选项目、桌子带轮子的乌托邦；但前员工的爆料（隐性层级、小圈子、硬件团队被整体裁撤）和 Valve 自身的产出史（《半条命 3》永远跳票）都表明扁平化有大量"手册没写"的现实问题。
 
-- 同一批具有角色分工、持久记忆与声望机制的 agent 组成虚拟项目组
-- 在相同任务上运行**不同的决策协议**（机制级变量，而非单纯的拓扑变量）
-- 每组协议 Monte Carlo 重复，定量比较决策质量、收敛轮次、返工率与极端条件下的鲁棒性
+本课题的做法：**模拟实践找问题**——
+
+1. **造**：按 Valve 手册的机制规则，搭建一个可运行的扁平 agent 公司
+2. **看**：在重复运行和压力条件下，观察哪些实际问题自发涌现
+3. **修**：逐个引入"最小侵入"的管理补丁，测哪些能修复问题又不破坏自治
+
+最终产出是一份**扁平化管理的实证问题清单 + 最小规则集**，可供真实小团队参考。
+
+## 要验证的"已疑问题"清单
+
+来自 Valve 手册自承的弱点、前员工爆料与组织学文献，模拟中将逐一检验：
+
+| 疑似的现实问题 | 来源 | 模拟中的观测指标 |
+| --- | --- | --- |
+| 决策死锁：方案争吵无人拍板，组织偏袒"不决定" | 民主集中之争；《半条命 3》现象 | 平均决策轮次、无决议率 |
+| 隐性层级：名义平等，实则资历/声望者掌权，且不可问责 | Jeri Ellsworth 爆料 | 声望方差、决策影响力集中度 |
+| 小圈子与站队 | 同上："felt like high school" | 协作网络模块化系数 |
+| 项目烂尾：靠吸引力活着的项目随兴趣漂移而死 | Valve 产出史 | 项目完成率、中途流失率 |
+| 重要但不性感的事没人做（带新人、维护、长期规划） | 手册自承 | "脏活"任务的认领率 |
+| 招聘标准漂移：人人可招人，无统一把关 | 手册机制推演 | 新成员能力分布随时间的变化 |
+| 互评薪酬变人气竞赛 | People Make Games 调查 | 薪酬评分与产出的相关性 vs 与社交度的相关性 |
 
 ## 与现有工作的关系
 
-本项目站在以下工作的肩膀上，差异化在于**把真实管理实践中的决策机制当成实验变量**：
-
 | 相关工作 | 做了什么 | 与本项目的区别 |
 | --- | --- | --- |
-| [ChatDev](https://github.com/OpenBMB/ChatDev) | 虚拟软件公司，角色 + 瀑布聊天链 | 工程框架，固定流程，不测管理机制 |
-| [MetaGPT](https://github.com/geekan/MetaGPT) | SOP 约束的多智能体协作 | 同上，SOP 是产物规范不是决策机制 |
-| [The Agent Company](https://the-agent-company.com/) | 公司化层级 agent 基准测试 | 测 agent 能力，不测组织结构 |
-| [Drop the Hierarchy and Roles](https://arxiv.org/abs/2603.28990) | 2.5 万任务对比自组织 vs 强加层级 | 测拓扑；本项目测机制级协议 + 激励注入 |
-| [I Want to Break Free!](https://arxiv.org/html/2410.07109v3) | 权力不对称诱发 agent 反社会行为 | 启发本项目的"激励/权力注入"设计 |
-| Generative Agents (Stanford) | 记忆-反思-规划的小镇模拟 | 架构参考，研究目标不同 |
+| [ChatDev](https://github.com/OpenBMB/ChatDev) / [MetaGPT](https://github.com/geekan/MetaGPT) | 虚拟软件公司工程框架 | 固定流程写代码，不研究组织机制本身 |
+| [The Agent Company](https://the-agent-company.com/) | 公司化 agent 基准测试 | 测 agent 能力，不测管理规则 |
+| [Drop the Hierarchy and Roles](https://arxiv.org/abs/2603.28990) | 2.5 万任务：自组织 vs 强加层级 | 回答"要不要层级"；本项目回答"选了扁平之后，具体怎么管" |
+| [I Want to Break Free!](https://arxiv.org/html/2410.07109v3) | 权力不对称下的 agent 行为 | 激励注入设计的参考 |
+| Generative Agents (Stanford) | 记忆-反思-规划架构 | 架构参考 |
 
-**三个差异化：**
-
-1. **机制级变量**：DRI 拍板、disagree-and-commit、实验裁决、争论时限——从 Valve / Apple / Amazon 实践中抽取的可操作协议
-2. **激励注入**：声望值、隐藏个人目标、裁员压力——现有模拟的 agent 都是"无私的天堂居民"，无法涌现组织政治
-3. **混合算力架构**：本地小模型承担大批量重复实验，强模型仅承担评判者与关键角色（<5% token 量）
+**差异化**：现有模拟研究问"哪种结构更好"，本项目问的是实践中更常见的问题——**一个已经选择扁平化的团队，最少需要补上哪几条规则才不会散架**。
 
 ## 实验设计（概要）
 
-四种决策协议对比：
-
-- **P1 扁平自由讨论**：无拍板人，讨论直到共识或轮次耗尽
-- **P2 DRI（Directly Responsible Individual）**：预先指定领域拍板人，讨论后由其拍板
-- **P3 实验裁决**：分歧各方产出原型/论据，由客观指标裁决
-- **P4 民主集中混合**：限时民主讨论 → 拍板人集中决策 → 异议存档 → 执行承诺
-
-任务选取有客观优劣的领域（嵌入式硬件选型、架构取舍），评价结合 ground truth 与强模型评判。
+- **基线**：忠实复刻 Valve 机制——项目靠吸引人力存活（桌子带轮子）、无经理、同事互评定薪、全员可招聘、决策靠共识与资历声望
+- **激励注入**：声望竞争、隐藏个人目标、裁员压力（可分组的自变量，用于诱发真实政治行为）
+- **压力条件**：规模伸缩、资源削减、需求突变、"脏活"任务注入
+- **补丁实验**：逐个引入最小规则（决策时限、cabal 负责人显式化、决策日志与复盘、立项人数门槛、mentor 制度、脏活轮值），测量问题指标的修复程度与自治度损耗
 
 详细设计见 [docs/DESIGN.md](docs/DESIGN.md)。
 
 ## 基础设施
 
-- 员工 agent：本地开源模型（Qwen3.8-27B / Qwen4-35B-A3B 等），OpenAI 兼容接口
-- 评判者与关键角色：旗舰模型（StepFun Step 系列 / DeepSeek 等）
-- 编排层：自研薄脚手架（世界状态外置 + 轮次调度 + 协议插件接口）
+- 员工 agent：本地开源模型（Qwen3.8-27B / Qwen4-35B-A3B 等），OpenAI 兼容接口，承担大批量 Monte Carlo 重复
+- 评判者：旗舰模型（<5% token 量），负责决策质量与行为分析打分
+- 编排层：自研薄脚手架（世界状态外置 + 轮次调度 + 机制插件接口）
 
 ## 路线图
 
-- [x] 实验设计与相关工作调研
-- [ ] 脚手架 v0：单协议、单任务跑通
-- [ ] 协议插件化 + 评价指标落地
-- [ ] 激励注入（声望 / 隐藏目标 / 裁员）
-- [ ] 全量实验（4 协议 × 多任务 × Monte Carlo 重复）
-- [ ] 技术报告与结果发布
+- [x] 研究定位与问题清单（来自 Valve 一手资料与文献）
+- [ ] 脚手架 v0：Valve 基线机制跑通（选人、选项目、讨论、决策、互评）
+- [ ] 基线问题观察：重复实验，产出问题清单的实证版
+- [ ] 激励注入与压力条件
+- [ ] 补丁实验：最小规则集筛选
+- [ ] 技术报告：《扁平化管理实证手册——什么问题会出现，最少几条规则能防住》
 
 ## 伦理声明
 
-本实验全部使用虚构任务与类型化人设，不涉及任何真实个人或机构数据。
+全部使用虚构任务与类型化人设，不涉及任何真实个人或机构数据；模拟结论描述 LLM 多智能体系统的行为规律与机制逻辑，向人类组织外推时需谨慎。
 
 ## License
 
